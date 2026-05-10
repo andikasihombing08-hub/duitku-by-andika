@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - DuitKu Finance Tracker</title>
+    
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Orbitron:wght@500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <!-- ============================================================ -->
+    <!-- NAVBAR -->
+    <!-- ============================================================ -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-brand">
+                <i class="fas fa-wallet"></i>
+                <div class="brand-text">
+                    <span class="brand-title">DuitKu</span>
+                    <span class="brand-subtitle">By Andika</span>
+                </div>
+            </div>
+            
+            <div class="nav-links">
+                <a href="#dashboard" class="nav-link active">
+                    <i class="fas fa-chart-pie"></i> Dashboard
+                </a>
+                <a href="#topup-section" class="nav-link">
+                    <i class="fas fa-plus-circle"></i> Top Up
+                </a>
+                <a href="#form-section" class="nav-link">
+                    <i class="fas fa-minus-circle"></i> Pengeluaran
+                </a>
+                <a href="#history" class="nav-link">
+                    <i class="fas fa-history"></i> Riwayat
+                </a>
+            </div>
+            
+            <div class="nav-user">
+                <div class="user-info">
+                    <div class="user-avatar">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <div class="user-details">
+                        <span class="user-name">{{ user_name }}</span>
+                        <span class="user-email">{{ user_email }}</span>
+                    </div>
+                </div>
+                <a href="{{ url_for('logout') }}" class="btn-logout" title="Logout">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Logout</span>
+                </a>
+            </div>
+            
+            <button class="nav-toggle" onclick="toggleMenu()">
+                <i class="fas fa-bars"></i>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ============================================================ -->
+    <!-- FLASH MESSAGES -->
+    <!-- ============================================================ -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-container">
+                {% for category, message in messages %}
+                    <div class="flash flash-{{ category }}">
+                        <i class="fas fa-{{ 'check-circle' if category == 'success' else 'exclamation-circle' }}"></i>
+                        {{ message }}
+                        <button class="flash-close" onclick="this.parentElement.remove()">&times;</button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <!-- ============================================================ -->
+    <!-- MAIN CONTAINER -->
+    <!-- ============================================================ -->
+    <main class="main-container">
+        
+        <!-- ============================================================ -->
+        <!-- WELCOME BANNER -->
+        <!-- ============================================================ -->
+        <div class="welcome-banner">
+            <div class="welcome-content">
+                <h2><i class="fas fa-hand-sparkles"></i> Halo, {{ user_name }}!</h2>
+                <p>Selamat datang di DuitKu Finance Tracker. Kelola keuanganmu dengan style cyber red.</p>
+            </div>
+        </div>
+
+        <!-- ============================================================ -->
+        <!-- SET SALDO AWAL (jika saldo = 0) -->
+        <!-- ============================================================ -->
+        {% if user_balance == 0 %}
+        <section id="set-balance" class="section">
+            <div class="balance-setup-card glass">
+                <div class="setup-icon">
+                    <i class="fas fa-coins"></i>
+                </div>
+                <h3>Atur Saldo Awal</h3>
+                <p>Yuk, tentukan saldo awalmu untuk mulai tracking pengeluaran!</p>
+                
+                <form action="{{ url_for('set_balance') }}" method="POST" class="balance-form">
+                    <div class="balance-input-group">
+                        <span class="currency">Rp</span>
+                        <input type="number" 
+                               name="balance" 
+                               placeholder="Masukkan saldo awal"
+                               min="0"
+                               required>
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Simpan Saldo
+                    </button>
+                </form>
+            </div>
+        </section>
+        {% endif %}
+
+        <!-- ============================================================ -->
+        <!-- SECTION: DASHBOARD STATS -->
+        <!-- ============================================================ -->
+        <section id="dashboard" class="section">
+            <h2 class="section-title">
+                <i class="fas fa-chart-line"></i> Ringkasan Keuangan
+            </h2>
+            
+            <div class="cards-grid">
+                
+                <!-- Card 1: Total Saldo -->
+                <div class="card glass">
+                    <div class="card-icon bg-red">
+                        <i class="fas fa-wallet"></i>
+                    </div>
+                    <div class="card-content">
+                        <h3>Total Saldo</h3>
+                        <p class="card-value">Rp {{ "{:,.0f}".format(user_balance) }}</p>
+                        <span class="card-label">Saldo yang tersedia</span>
+                    </div>
+                </div>
+                
+                <!-- Card 2: Total Pengeluaran -->
+                <div class="card glass">
+                    <div class="card-icon bg-dark-red">
+                        <i class="fas fa-money-bill-wave"></i>
+                    </div>
+                    <div class="card-content">
+                        <h3>Total Pengeluaran</h3>
+                        <p class="card-value text-red">Rp {{ "{:,.0f}".format(total_expenses) }}</p>
+                        <span class="card-label">Semua transaksi</span>
+                    </div>
+                </div>
+                
+                <!-- Card 3: Sisa Saldo -->
+                <div class="card glass">
+                    <div class="card-icon bg-crimson">
+                        <i class="fas fa-piggy-bank"></i>
+                    </div>
+                    <div class="card-content">
+                        <h3>Sisa Saldo</h3>
+                        <p class="card-value {% if remaining_balance < 0 %}text-red{% else %}text-green{% endif %}">
+                            Rp {{ "{:,.0f}".format(remaining_balance) }}
+                        </p>
+                        <span class="card-label">Saldo tersisa</span>
+                    </div>
+                </div>
+                
+                <!-- Card 4: Jumlah Transaksi -->
+                <div class="card glass">
+                    <div class="card-icon bg-maroon">
+                        <i class="fas fa-receipt"></i>
+                    </div>
+                    <div class="card-content">
+                        <h3>Jumlah Transaksi</h3>
+                        <p class="card-value">{{ transaction_count }}</p>
+                        <span class="card-label">Total data</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- ============================================================ -->
+            <!-- MODE HEMAT WARNING -->
+            <!-- ============================================================ -->
+            {% if is_over_budget %}
+            <div class="warning-banner">
+                <div class="warning-content">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <div>
+                        <strong>Mode Hemat Aktif!</strong>
+                        <p>Pengeluaranmu sudah melebihi batas 😭. Yuk, mulai hemat!</p>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+            
+            <!-- Progress Bar -->
+            {% if user_balance > 0 %}
+            <div class="progress-section">
+                <div class="progress-header">
+                    <span>Penggunaan Saldo</span>
+                    <span>{{ "{:.1f}".format(usage_percent) }}%</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill {% if is_over_budget %}over-budget{% elif usage_percent > 80 %}warning{% else %}normal{% endif %}" 
+                         style="width: {{ usage_percent }}%;">
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- SECTION: TOP UP SALDO (FITUR BARU) -->
+        <!-- ============================================================ -->
+        {% if user_balance > 0 %}
+        <section id="topup-section" class="section">
+            <h2 class="section-title">
+                <i class="fas fa-plus-circle"></i> Top Up Saldo
+            </h2>
+            
+            <div class="topup-card glass">
+                <div class="topup-header">
+                    <div class="topup-icon">
+                        <i class="fas fa-coins"></i>
+                    </div>
+                    <div class="topup-info">
+                        <h3>Tambah Saldo</h3>
+                        <p>Masukkan nominal saldo yang ingin ditambahkan</p>
+                    </div>
+                </div>
+                
+                <form action="{{ url_for('topup_balance') }}" method="POST" class="topup-form">
+                    <div class="topup-input-group">
+                        <span class="currency-icon"><i class="fas fa-money-bill-wave"></i></span>
+                        <input type="number" 
+                               name="topup_amount" 
+                               placeholder="Masukkan nominal tambahan"
+                               min="1"
+                               required>
+                    </div>
+                    <button type="submit" class="btn btn-topup">
+                        <i class="fas fa-plus"></i> Tambah Saldo
+                    </button>
+                </form>
+                
+                <div class="topup-hint">
+                    <i class="fas fa-lightbulb"></i>
+                    <span>Saldo akan langsung bertambah setelah klik tombol</span>
+                </div>
+            </div>
+        </section>
+        {% endif %}
+
+        <!-- ============================================================ -->
+        <!-- SECTION: FORM TAMBAH PENGELUARAN -->
+        <!-- ============================================================ -->
+        <section id="form-section" class="section">
+            <h2 class="section-title">
+                <i class="fas fa-minus-circle"></i> Tambah Pengeluaran
+            </h2>
+            
+            <div class="form-card glass">
+                <form action="{{ url_for('add_expense') }}" method="POST" class="expense-form">
+                    <div class="form-grid">
+                        
+                        <div class="form-group">
+                            <label for="name">
+                                <i class="fas fa-tag"></i> Nama Pengeluaran
+                            </label>
+                            <input type="text" 
+                                   id="name" 
+                                   name="name" 
+                                   placeholder="Contoh: Makan Siang di Kantin"
+                                   required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="category">
+                                <i class="fas fa-folder"></i> Kategori
+                            </label>
+                            <select id="category" name="category" required>
+                                <option value="" disabled selected>Pilih Kategori</option>
+                                {% for category in categories %}
+                                    <option value="{{ category }}">{{ category }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="amount">
+                                <i class="fas fa-money-bill"></i> Jumlah Uang (Rp)
+                            </label>
+                            <input type="number" 
+                                   id="amount" 
+                                   name="amount" 
+                                   placeholder="Contoh: 25000"
+                                   min="1"
+                                   required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="date">
+                                <i class="fas fa-calendar-alt"></i> Tanggal
+                            </label>
+                            <input type="date" 
+                                   id="date" 
+                                   name="date" 
+                                   required>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-plus"></i> Tambah Pengeluaran
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- SECTION: RIWAYAT PENGELUARAN -->
+        <!-- ============================================================ -->
+        <section id="history" class="section">
+            <div class="history-header">
+                <h2 class="section-title">
+                    <i class="fas fa-history"></i> Riwayat Pengeluaran
+                </h2>
+                
+                {% if expenses %}
+                <a href="{{ url_for('reset_all') }}" 
+                   class="btn btn-danger"
+                   onclick="return confirm('Yakin ingin menghapus SEMUA data pengeluaran?')">
+                    <i class="fas fa-trash-alt"></i> Reset Semua
+                </a>
+                {% endif %}
+            </div>
+            
+            {% if expenses %}
+            <div class="table-container glass">
+                <table class="expense-table">
+                    <thead>
+                        <tr>
+                            <th>No</th>
+                            <th>Nama</th>
+                            <th>Kategori</th>
+                            <th>Nominal</th>
+                            <th>Tanggal</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for expense in expenses %}
+                        <tr class="table-row">
+                            <td class="text-center">{{ loop.index }}</td>
+                            <td><strong>{{ expense.name }}</strong></td>
+                            <td>
+                                <span class="badge badge-{{ expense.category|lower|replace(' ', '-') }}">
+                                    {{ expense.category }}
+                                </span>
+                            </td>
+                            <td class="text-right">
+                                Rp {{ "{:,.0f}".format(expense.amount) }}
+                            </td>
+                            <td class="text-center">
+                                <i class="far fa-calendar"></i> {{ expense.date }}
+                            </td>
+                            <td class="text-center">
+                                <a href="{{ url_for('delete_expense', expense_id=expense.id) }}" 
+                                   class="btn-icon btn-delete"
+                                   onclick="return confirm('Yakin ingin menghapus data ini?')"
+                                   title="Hapus">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr class="total-row">
+                            <td colspan="3" class="text-right"><strong>Total:</strong></td>
+                            <td class="text-right"><strong>Rp {{ "{:,.0f}".format(total_expenses) }}</strong></td>
+                            <td colspan="2"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state glass">
+                <i class="fas fa-clipboard-list"></i>
+                <h3>Belum Ada Pengeluaran</h3>
+                <p>Yuk, catat pengeluaran pertamamu! 💪</p>
+            </div>
+            {% endif %}
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- FOOTER -->
+        <!-- ============================================================ -->
+        <footer class="footer">
+            <p>
+                <i class="fas fa-code"></i> DuitKu Finance Tracker - By Andika |
+                <i class="fas fa-heart"></i> Cyber Red Edition 2026
+            </p>
+        </footer>
+    </main>
+
+    <!-- ============================================================ -->
+    <!-- JAVASCRIPT -->
+    <!-- ============================================================ -->
+    <script>
+        document.getElementById('date').valueAsDate = new Date();
+        
+        function toggleMenu() {
+            document.querySelector('.nav-links').classList.toggle('active');
+        }
+        
+        setTimeout(() => {
+            document.querySelectorAll('.flash').forEach(flash => {
+                flash.style.opacity = '0';
+                setTimeout(() => flash.remove(), 300);
+            });
+        }, 4000);
+        
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function(e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            });
+        });
+    </script>
+</body>
+</html>
